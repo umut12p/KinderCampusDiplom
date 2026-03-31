@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<g>
+<path d="M64 96v320c0 17.7 14.3 32 32 32h320c17.7 0 32-14.3 32-32V96c0-17.7-14.3-32-32-32H96c-17.7 0-32 14.3-32 32zm32 0h320v320H96V96zm32 32v64h128V128H128zm0 96v32h256v-32H128zm0 64v32h256v-32H128zm0 64v32h256v-32H128zm160-192v64h96v-64h-96z" fill="currentColor"/>
+</g>
+</svg>

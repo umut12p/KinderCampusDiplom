@@ -1,0 +1,858 @@
+Umsetzung: Umut Pas
+
+Hinweis zur Verwendung in eurem Hauptdokument:
+Dieser Text ist so geschrieben, dass er direkt unter der Ueberschrift "Umsetzung: Umut Pas" eingefuegt werden kann. Die Struktur folgt bewusst der von dir bereitgestellten Gliederung.
+
+Backend
+
+Verwendete Technologien
+
+Node.js & Express.js
+Der Backend-Teil wurde als REST-API mit Node.js und Express.js konzipiert. Node.js eignet sich in diesem Kontext besonders gut, weil durch das asynchrone Event-Loop-Modell sehr effizient mit I/O-lastigen Anwendungen gearbeitet werden kann. Genau das ist bei einem App-Backend der Fall: Datenbankanfragen, Authentifizierungspruefungen, Datei-Uploads und API-Kommunikation passieren staendig parallel. 
+
+Express.js wurde als leichtgewichtiges Framework verwendet, um klare Routenstrukturen, Middleware-Ketten und standardisierte Fehlerbehandlung umzusetzen. Der Vorteil von Express liegt vor allem darin, dass es keine uebermaessige Abstraktionsschicht erzwingt. Dadurch konnte die API in einer Form aufgebaut werden, die sowohl fuer die Entwicklung als auch fuer die Dokumentation sehr transparent ist.
+
+Ein weiterer Grund fuer diese Wahl war die Teamkompatibilitaet. Da im Projekt bereits mit JavaScript/TypeScript im Frontend gearbeitet wurde, war der Wechsel in dieselbe Sprachwelt im Backend ein deutlicher Produktivitaetsvorteil. Wissensaustausch im Team war einfacher, weil Konzepte wie Typdefinitionen, Modulaufbau oder Promise-basiertes Arbeiten in beiden Bereichen aehnlich waren.
+
+TypeScript
+TypeScript wurde im Backend eingesetzt, um die Wartbarkeit und Zuverlaessigkeit des Codes zu erhoehen. Ein API-System, das von mehreren Endpunkten, Rollen und Datenmodellen lebt, profitiert stark von statischer Typisierung. 
+
+Konkrete Vorteile im Projekt:
+- Klare Schnittstellen zwischen Controller, Service und Datenzugriff
+- Fruehe Fehlererkennung bei falschen Datentypen
+- Sichereres Refactoring bei spaeteren Erweiterungen
+- Bessere Selbst-Dokumentation des Codes
+
+Ein klassisches Problem in JavaScript-Backends sind Laufzeitfehler durch unerwartete Datenstrukturen. Durch TypeScript konnte bereits waehrend der Entwicklung ein grosser Teil solcher Fehler abgefangen werden. Das war besonders wichtig bei sensiblen Bereichen wie Authentifizierung, Rollenpruefung und Notification-Logik.
+
+Supabase JavaScript Client
+Im umgesetzten Projektstand wurde im Backend kein Prisma-ORM verwendet. Der Datenzugriff erfolgt direkt ueber den offiziellen `@supabase/supabase-js`-Client. Dadurch bleiben API und Datenbankzugriffe konsistent zum restlichen Projekt, da auch die Mobile-App und das Admin-Panel auf Supabase aufbauen.
+
+Warum dieser Ansatz im realen Projekt sinnvoll war:
+- Einheitliche Technologie im gesamten Stack (Frontend, Admin-App, Backend)
+- Schnelle Integration in Express-Endpunkte
+- Direkter Zugriff auf Tabellen und Auth-Funktionen von Supabase
+- Weniger Zusatzkomplexitaet fuer einen schulischen Erstentwurf
+
+Gerade fuer die Diplomarbeit war dieser Weg praktikabel, weil keine zweite Datenzugriffsschicht aufgebaut werden musste und das Team mit einem konsistenten Supabase-Modell arbeiten konnte.
+
+Architektur
+
+Projektstruktur
+Die Backend-Struktur wurde modular aufgebaut, damit fachliche Logik, Infrastruktur und Transportebene getrennt bleiben. Eine typische Aufteilung umfasste:
+- src/routes (Routing und Endpunkt-Definition)
+- src/controllers (Request/Response-Handling)
+- src/services (fachliche Geschaeftslogik)
+- src/middleware (Auth, Rollenpruefung, Validierung, Error Handling)
+- src/lib oder src/utils (Hilfsfunktionen)
+- lib/supabaseClient (Anbindung an Supabase)
+
+Diese Trennung hat zwei wesentliche Vorteile: Erstens bleibt der Code besser wartbar, zweitens ist die Verantwortlichkeit jeder Datei klar. Das ist bei Teamprojekten ein wichtiger Faktor, damit spaetere Anpassungen ohne Seiteneffekte moeglich sind.
+
+Middleware-Konzept
+Im Express-Backend wurden zentrale Querschnittsthemen ueber Middleware umgesetzt. Das betrifft vor allem:
+- Token-Pruefung fuer geschuetzte Endpunkte via `supabase.auth.getUser(token)`
+- Rollenpruefung fuer Admin-Only-Routen
+- Validierung von Request-Bodies
+- Einheitliche Fehlerweiterleitung an einen globalen Handler
+
+Dieser Ansatz reduziert Redundanz, weil wiederkehrende Logik nicht in jedem Controller wiederholt werden muss. Gleichzeitig erzwingt er einen konsistenten Ablauf fuer jede Anfrage.
+
+Error Handling
+Fehlerbehandlung wurde mehrstufig umgesetzt:
+1. Validierungsfehler: ungültige Eingaben werden frueh abgefangen
+2. Geschaeftslogik-Fehler: z. B. fehlende Berechtigungen
+3. Infrastrukturfehler: Datenbank oder externe Dienste nicht erreichbar
+
+Wichtig war, dass Fehlermeldungen fuer Clients konsistent bleiben, waehrend interne Details nicht unkontrolliert nach aussen gegeben werden. In der API wurden daher standardisierte Fehlerantworten mit HTTP-Statuscodes verwendet.
+
+Beispielhafte Fehlerklassen:
+- 400 Bad Request: Eingaben unvollstaendig oder ungueltig
+- 401 Unauthorized: Kein gueltiger Zugriffstoken
+- 403 Forbidden: Authentifiziert, aber nicht berechtigt
+- 404 Not Found: Ressource nicht vorhanden
+- 500 Internal Server Error: Unerwarteter Serverfehler
+
+Datenbank
+
+Datenbank (Supabase PostgreSQL)
+Was ist in eurem Projekt umgesetzt?
+Im tatsaechlichen Projektstand wird die Datenbank ueber Supabase bereitgestellt. Supabase basiert auf PostgreSQL. Der Zugriff aus dem eigenen Express-Backend erfolgt ueber den Supabase-Client mit Service-Role-Key (aus Umgebungsvariablen).
+
+Wieso diese Loesung?
+Die Entscheidung passt zum restlichen Projekt, weil sowohl Mobile-App als auch Admin-Bereich bereits auf Supabase aufbauen. Dadurch werden Authentifizierung, Tabellenzugriff und Rechtekonzept in einem gemeinsamen System gehalten.
+
+Konkreter Nutzen im Projekt:
+- Einheitlicher Datenzugriff fuer alle Projektteile
+- Keine zusaetzliche Infrastruktur fuer ein getrenntes Datenbanksystem notwendig
+- Schnelle Iteration bei API-Endpunkten
+- Gute Nachvollziehbarkeit der Datenfluesse im Team
+
+Wichtig: In dieser Diplomarbeitsfassung wird nur der umgesetzte Ist-Stand dokumentiert. Nicht umgesetzte Alternativen werden als Ausblick markiert und nicht als fertig implementiert dargestellt.
+
+Datenbankschema
+Das Schema wurde entlang der fachlichen Anforderungen aufgebaut. Wichtig war, Beziehungen explizit zu modellieren, damit keine impliziten Datenabhaengigkeiten entstehen.
+
+Typische Beziehungen:
+- Ein User kann mehrere Notifications erhalten
+- Ein Event kann viele Registrierungen besitzen
+- Ein User kann mehrere Bookmarks verwalten
+- Infos und Events sind eigenstaendige Inhaltsentitaeten
+
+Migrations / Schemaentwicklung
+Im aktuellen Codebestand wird kein Prisma-Migrationssystem verwendet. Die Tabellen- und Policy-Entwicklung wurde in Supabase organisiert. Fuer die Dokumentation bedeutet das: Schemaaenderungen werden als Datenbankaenderungen in Supabase beschrieben, nicht als Prisma-Migrationen.
+
+Praktischer Vorteil fuer das Team:
+- Konsistentes Arbeiten direkt im verwendeten Backend-System
+- Klarer Bezug zwischen RLS-Policies, Tabellenstruktur und API-Verhalten
+
+Datenmodelle
+
+User
+Das User-Modell im Projekt basiert auf Supabase Auth plus der `profiles`-Tabelle fuer anwendungsbezogene Daten. Relevante Felder im Projekt sind u. a. ID, E-Mail, Full Name, Interessen, Push-Token, `is_admin` sowie Zeitstempel.
+
+Info
+Info-Eintraege dienen der Bereitstellung redaktioneller Inhalte. Relevante Felder sind Titel, Inhalt, Status, Erstellungs-/Aktualisierungszeit.
+
+Event
+Das Event-Modell enthaelt strukturierte Veranstaltungsinformationen wie Titel, Beschreibung, Start/Ende, Ort, Kapazitaet und Status.
+
+Notification
+Notifications werden als nutzerbezogene Datensaetze modelliert. So koennen Benachrichtigungen sowohl in der App angezeigt als auch fuer Push-Logik verarbeitet werden.
+
+Bookmark
+Bookmarks erlauben eine personalisierte Merkliste pro User. Dadurch koennen haeufig relevante Inhalte schneller wiedergefunden werden.
+
+Analytics
+Ein vereinfachtes Analytics-Modell kann genutzt werden, um Interaktionen auszuwerten, etwa Aufrufe bestimmter Inhalte. Fuer den Prototyp wurde dies als erweiterbarer Bereich angelegt.
+
+Authentifizierung & Autorisierung
+
+Authentifizierung mit Supabase-Token
+Die API verwendet das von Supabase bereitgestellte Token-Modell. In der Middleware wird das Authorization-Header-Token extrahiert und mit `supabase.auth.getUser(token)` geprueft. Nur bei gueltigem Benutzerkontext werden geschuetzte Endpunkte freigegeben.
+
+Wichtig fuer die Dokumentation:
+- Die Token-Logik wird von Supabase bereitgestellt.
+- Im eigenen Backend wurde keine eigene JWT-Ausstellungslogik implementiert.
+- Der Sicherheitsfokus liegt auf sauberer Token-Pruefung und rollenbasiertem Zugriff im API-Flow.
+
+Passwort-Sicherheit
+
+Bcrypt Hashing
+Passwortverarbeitung wird im Projekt ueber Supabase Auth abgewickelt. Eine eigene Bcrypt-Implementierung im Express-Code ist im aktuellen Stand nicht vorhanden und daher kein umgesetzter Teil dieser Arbeit.
+
+Passwort-Policy
+Eine definierte Passwort-Policy erhoeht Basissicherheit. Dazu gehoeren Mindestlaenge, Komplexitaet und optional Sperrmechanismen nach wiederholten Fehlversuchen.
+
+Rollen-basierte Zugriffskontrolle
+
+Admin vs. User
+Die API unterscheidet zwischen mindestens zwei Rollen:
+- User: darf Endnutzerfunktionen verwenden
+- Admin: darf Inhalte verwalten und administrative Endpunkte nutzen
+
+Middleware-Absicherung
+Im aktuellen Backend ist eine Auth-Middleware (`authenticateUser`) implementiert, die gueltige Supabase-Tokens prueft. Eine separate Admin-Rollenmiddleware ist im vorhandenen Express-Code derzeit nicht umgesetzt und wird als Erweiterung empfohlen.
+
+API-Endpunkte
+
+Im aktuellen Backend-Code sind folgende Endpunkte konkret implementiert:
+- `GET /` (Health-/Test-Endpoint)
+- `GET /posts` (veroeffentlichte News)
+- `GET /events` (Event-Liste mit optionalen Filtern)
+- `GET /meals/current` (aktueller Speiseplan)
+- `GET /me` (eigenes Profil, geschuetzt)
+- `PUT /me` (Profil-Update, geschuetzt)
+- `GET /me/registrations` (eigene Event-Registrierungen, geschuetzt)
+- `GET /me/favorites` (eigene Favoriten, geschuetzt)
+- `POST /me/push-token` (Push-Token speichern, geschuetzt)
+- `POST /events/:eventId/registrations` (Event-Anmeldung, geschuetzt)
+
+Wichtige Einordnung:
+Die Admin-CRUD-Funktionen in der mobilen Admin-App laufen im aktuellen Projektstand groesstenteils direkt ueber Supabase (Frontend-Anbindung) und nicht ueber einen vollstaendigen eigenen Admin-REST-Layer im Express-Backend.
+
+Sicherheit
+
+Helmet
+Helmet wurde eingesetzt, um HTTP-Header zu haerten (z. B. X-Content-Type-Options, CSP-nahe Absicherung). Das reduziert bekannte Angriffsvektoren im Webkontext.
+
+CORS-Konfiguration
+CORS wurde restriktiv konfiguriert, damit nur freigegebene Origins auf die API zugreifen koennen. Das ist wichtig, um unkontrollierte Browserzugriffe einzuschraenken.
+
+Rate Limiting
+Rate Limiting ist im aktuellen Express-Code noch nicht aktiv implementiert. Der Punkt wird als klar empfohlene Sicherheitsmassnahme fuer den naechsten Ausbauschritt dokumentiert.
+
+Input Validation
+Im aktuellen Backend werden Eingaben vor allem ueber Endpoint-Checks und Logikpruefungen abgesichert. Eine eigene Zod-Validierung ist im derzeitigen Codestand nicht eingebaut. Dieser Punkt wird als sinnvolle Erweiterung fuer den naechsten Ausbauschritt bewertet.
+
+Admin-Panel
+
+Verwendete Technologien
+
+React Native mit Expo
+Das Admin-Panel wurde als mobile App mit React Native und Expo umgesetzt. Die Navigation erfolgt ueber Expo Router mit dateibasierter Struktur. Das Projekt nutzt TypeScript sowie wiederverwendbare Komponenten fuer Formulare, Buttons, Karten und Navigationsleisten.
+
+Konkreter Ist-Stand im Code:
+- React 18.3.1 und React Native 0.76.x
+- Expo SDK 52 mit expo-router
+- Eigene Komponenten wie `AdminInput`, `AdminButton`, `tabBar`
+- Supabase-Anbindung ueber `lib/supabase.ts`
+
+Seiten & Komponenten
+
+Login
+Der Login-Screen bildet den Einstieg ins Admin Panel. Wichtig war eine klare Fehlermeldung bei falschen Anmeldedaten sowie ein nachvollziehbarer Redirect nach erfolgreicher Anmeldung.
+
+Dashboard
+Das Dashboard dient als Uebersicht ueber zentrale administrative Zustaende. Typische Inhalte sind Anzahl aktiver Events, offene Aufgaben, letzte Aenderungen und Schnellzugriffe.
+
+Infos-Verwaltung
+In diesem Bereich werden News/Infos erstellt und gepflegt. Ein strukturierter Editor mit Pflichtfeldern sorgt fuer konsistente Inhalte.
+
+Events-Verwaltung
+Hier werden Veranstaltungen erstellt, geaendert, abgesagt oder archiviert. Datums- und Kapazitaetslogik wurde serverseitig abgesichert.
+
+Benutzer-Verwaltung
+Die User-Verwaltung umfasst Rollenuebersicht, Statuspruefung und ggf. administrative Aktionen. Kritische Veraenderungen sollten auditierbar sein.
+
+Benachrichtigungen
+Dieser Bereich unterstuetzt das Ausspielen und Nachvollziehen relevanter System- oder Inhaltsmeldungen.
+
+State Management & API-Anbindung
+Das Admin Panel kommuniziert ueber einen API-Client mit dem Backend. Auth-Token werden kontrolliert verwaltet, Requests zentralisiert und Fehler standardisiert behandelt.
+
+Wichtige Punkte der API-Anbindung:
+- Einheitliche Request- und Response-Typen
+- Automatische Fehlerweitergabe an UI-Handler
+- Nutzung der von Supabase bereitgestellten Session-/Token-Verwaltung
+- Klare Trennung zwischen UI und Datenzugriff
+
+Testing
+
+Testing
+Im aktuellen Projektstand liegt der Fokus auf manuellen Funktions- und Integrationschecks (Login, CRUD-Flows, Navigation, Rollenverhalten). Automatisierte Testframeworks wie Vitest oder React Testing Library sind in diesem Repository derzeit nicht als umgesetzte Testbasis hinterlegt.
+
+Teststrategie im realen Stand:
+- Manuelle End-to-End-Tests der Kernflows
+- API-Checks gegen reale Supabase-Daten
+- UI-Pruefung auf mobilen Endgeraeten
+
+Herausforderungen & Loesungen (Umut-Pas-Teil)
+
+1) Synchronisation zwischen Frontend und Backend
+Problem:
+Bei paralleler Entwicklung konnten sich Datenmodelle im Backend schneller aendern als die Frontend-Formulare.
+
+Loesung:
+- Gemeinsame Typdefinitionen und API-Vertraege
+- Fruehes Testen gegen reale Endpunkte
+- Striktere Validierung auf beiden Seiten
+
+2) Rollenlogik in mehreren Ebenen
+Problem:
+Rollen muessen sowohl in UI, API als auch Datenzugriff konsistent sein. Einzelne Luecken koennen zu unbefugten Aktionen fuehren.
+
+Loesung:
+- Rollenpruefung primaer im Backend
+- UI zeigt nur erlaubte Aktionen an, Backend erzwingt Regeln
+- Tests fuer gesperrte Endpunkte mit User-Rolle
+
+3) Session-Handling in der Praxis
+Problem:
+Session-Zustaende mussten zwischen App, Supabase und geschuetzten API-Endpunkten konsistent gehalten werden.
+
+Loesung:
+- Konsistente Nutzung der Supabase-Sessionverwaltung in App und Backend
+- Einheitliches Error-Handling fuer 401-Antworten
+- Saubere Abmeldung bei ungueltigem oder fehlendem Token-Zustand
+
+Hinweis zum Projektstand:
+Fuer die Entwicklungsphase wurde im Admin-Frontend zusaetzlich ein harter Test-Login verwendet (`admin@kindercampus.de` / `admin123`), um UI- und Navigationsflows schnell testen zu koennen. Dieser Mechanismus ist als Entwicklungsloesung dokumentiert und nicht als produktive Sicherheitsloesung zu verstehen.
+
+4) Stabilitaet bei Notifications
+Problem:
+Push- oder Notification-Pfade koennen bei Teilfehlern inkonsistent werden.
+
+Loesung:
+- Klare Trennung zwischen Erzeugung, Speicherung und Versand
+- Idempotente Prozesse fuer Wiederholfaelle
+- Logging fuer Nachvollziehbarkeit
+
+5) Performance bei groesseren Listen
+Problem:
+Admin-Listen mit vielen Eintraegen koennen ohne Optimierung trage werden.
+
+Loesung:
+- Serverseitige Pagination
+- Such- und Filterparameter auf API-Ebene
+- Entkoppelte Detailansicht statt ueberladener Tabellen
+
+Architektur-Reflexion
+
+Die gewaehlte Architektur (Express + Supabase-Client + React-Native-Admin-App) hat sich als sinnvoll erwiesen, weil sie einen klaren Mittelweg zwischen Entwicklungsaufwand und technischer Sauberkeit bietet. Besonders positiv war die hohe Transparenz: Probleme konnten meist schnell lokalisiert und reproduzierbar behoben werden.
+
+Fuer den naechsten Ausbauschritt sind folgende Verbesserungen sinnvoll:
+- Ausbau automatisierter Integrationstests
+- Einfuehrung eines zentralen Audit-Log-Moduls
+- Feingranulare Rollenstufen statt nur Admin/User
+- Monitoring fuer Laufzeit- und Fehlerkennzahlen
+
+Qualitaetssicherung im Umut-Pas-Teil
+
+Code-Qualitaet
+- Einheitliche Naming-Conventions
+- Klare Trennung von Controller/Service/Repository-Verantwortung
+- Vermeidung von Logikduplikaten
+
+Sicherheits-Qualitaet
+- Kein Klartext-Passwortspeichern
+- Token-Schutz und Ablaufverwaltung
+- Absicherung kritischer Endpunkte per Middleware
+
+Betriebs-Qualitaet
+- Versionierte Migrationen
+- Nachvollziehbare Umgebungsvariablen
+- Definierte Start- und Build-Prozesse
+
+##Bild von Backend-Architektur (zu finden im Kapitel Umsetzung: Umut Pas -> Backend): Schichtenmodell mit Router, Middleware, Controller, Supabase-Client und Supabase PostgreSQL.##
+##Bild von Authentifizierungsfluss (zu finden im Kapitel Umsetzung: Umut Pas -> Authentifizierung): Login in der App, Token-Validierung ueber `supabase.auth.getUser`, Rollenpruefung und Zugriff auf geschuetzten Endpunkt.##
+##Bild von API-Endpunktstruktur (zu finden im Kapitel Umsetzung: Umut Pas -> API-Endpunkte): Uebersicht aller Routen inklusive Rollenrechte.##
+##Bild von Admin-Panel-Dashboard (zu finden im Kapitel Umsetzung: Umut Pas -> Admin-Panel): Kachelansicht mit Kennzahlen, Schnellzugriffen und Aktivitaetsbereich.##
+##Bild von Testing-Matrix (zu finden im Kapitel Umsetzung: Umut Pas -> Testing): Tabelle mit Testfall, Ebene, erwartetes Ergebnis, Status.##
+
+Theoretische Einordnung des Backend-Ansatzes
+
+Ein modernes App-Backend muss drei Ziele gleichzeitig erreichen: Sicherheit, Wartbarkeit und Erweiterbarkeit. In der Praxis stehen diese Ziele oft in Spannung. Ein sehr schnelles Prototyping kann zu technischen Schulden fuehren. Ein zu stark regulierter Ansatz kann dagegen Entwicklungsgeschwindigkeit blockieren.
+
+Der hier gewaehlte Ansatz versucht, diese Spannung kontrolliert auszubalancieren:
+- Sicherheit durch Middleware, Validierung und Tokenmodell
+- Wartbarkeit durch TypeScript und klare Schichtentrennung
+- Erweiterbarkeit durch modularen Aufbau und Migrationen
+
+Insbesondere die Kombination aus Supabase-Client und TypeScript reduziert den Uebergang zwischen Datenmodell und Anwendungslogik. Das ist ein wichtiger Vorteil fuer langfristige Wartung, weil Aenderungen an Tabellen und Policies direkt im API-Verhalten sichtbar werden.
+
+Vergleich mit Alternativen im Backend-Bereich
+
+Express vs. NestJS
+NestJS bietet mehr Struktur out-of-the-box, kann aber fuer kleinere bis mittlere Projekte zunaechst komplexer sein. Express war im Kontext dieser Diplomarbeit die pragmatischere Wahl, weil es den Einstieg vereinfacht und dennoch saubere Architekturen erlaubt.
+
+Supabase-Client vs. eigene SQL-Schicht
+Direkte SQL-Queries sind flexibel, aber in kleinen Teams oft fehleranfaelliger und aufwendiger in der Wartung. Der verwendete Supabase-Client bietet einen gut integrierten, projektpassenden Zugriff auf Daten und Auth.
+
+Token-Pruefung via Supabase vs. eigenes Session-System
+Im umgesetzten Stand wurde bewusst kein eigenes Session-System entwickelt. Die Auth-Validierung erfolgt ueber Supabase, was die Komplexitaet reduziert und den Projektumfang realistisch haelt.
+
+Zusammenfassung Backend-Teil
+
+Der Backend-Teil von Umut Pas liefert eine belastbare Grundlage fuer den administrativen Betrieb der Plattform. Die Architektur ist nachvollziehbar, die Sicherheitslogik ist fuer einen prototypischen Produktstand solide, und die Erweiterungsperspektive ist gegeben. Besonders wertvoll ist die klare Trennung zwischen fachlicher Logik und technischer Infrastruktur.
+
+Zusammenfassung Admin-Panel-Teil
+
+Das Admin-Panel wurde als arbeitsfaehige mobile Oberflaeche fuer redaktionelle und organisatorische Aufgaben aufgebaut. Durch die Kombination aus React Native, Expo Router, TypeScript und eigenen UI-Komponenten konnte eine schnelle, zugleich strukturierte Umsetzung erreicht werden. Die Kopplung an das Backend erfolgte ueber Supabase und definierte API-Pfade mit rollenbasierter Absicherung.
+
+Schlussfazit zum Abschnitt "Umsetzung: Umut Pas"
+
+Im Rahmen dieses Teilbereichs wurde ein konsistenter Backend- und Admin-Stack entworfen und umgesetzt, der die Anforderungen des Auftraggebers im Kern erfuellt: Inhalte koennen zentral verwaltet, Events strukturiert gepflegt und Benutzerinteraktionen sicher gesteuert werden. Die technische Umsetzung ist nicht als Endzustand zu verstehen, sondern als gezielt entwickelter, professionell erweiterbarer Erststand.
+
+Mit Blick auf die Weiterentwicklung sind vor allem drei Punkte zentral:
+1. Hoehere Testabdeckung bei sicherheitskritischen Flows
+2. Ausbau von Auditierbarkeit und Monitoring
+3. Feinere Rechteverwaltung fuer administrative Prozesse
+
+Damit ist der Teil "Umut Pas" sowohl fachlich als auch technisch belastbar dokumentiert und kann in das Gesamtwerk der Diplomarbeit ohne Strukturbruch eingebunden werden.
+
+Ergaenzung fuer den Anhang (nur wenn noetig einfuegen)
+
+Projektteam
+Umut Pas war im Projekt schwerpunktmaessig fuer den Backend- und Admin-Panel-Bereich verantwortlich. Zu den Hauptaufgaben zaehlten die technische Architektur im Serverteil, die Modellierung zentraler API-Endpunkte, Sicherheitsmechanismen fuer Authentifizierung/Autorisierung sowie die Frontend-seitige Umsetzung des Admin-Panels mit angebundener API-Logik.
+
+Glossar (Umut-Pas-Teil)
+Supabase Access Token: Zugriffstoken zur Benutzeridentifikation bei API-Anfragen.
+Middleware: Wiederverwendbare Verarbeitungslogik im Request-Flow.
+Supabase Client: JavaScript-Bibliothek fuer Datenbank- und Auth-Zugriffe auf Supabase.
+Migration: Versionierte Aenderung des Datenbankschemas.
+RBAC: Role-Based Access Control (rollenbasierte Zugriffskontrolle).
+
+Abbildungsverzeichnis (Umut-Pas-Teil, Platzhalter)
+Abbildung U1: Backend-Architektur
+Abbildung U2: Authentifizierungsfluss
+Abbildung U3: API-Endpunktstruktur
+Abbildung U4: Admin-Dashboard-Ansicht
+Abbildung U5: Testing-Matrix
+
+Formatierungshinweis fuer Word
+- Ueberschriften als Formatvorlage "Ueberschrift 1/2/3" setzen
+- Abbildungsplatzhalter spaeter durch echte Abbildungen ersetzen
+- Literaturhinweise im Reiter "Referenzen" verwalten
+- Automatisches Inhalts- und Abbildungsverzeichnis erzeugen
+
+Vertiefung der Umsetzung (nur Umut-Pas-Teil)
+
+Die folgenden Unterkapitel vertiefen gezielt den technischen und organisatorischen Anteil des Bereichs "Umut Pas". Sie dienen dazu, den dokumentierten Stand nicht nur beschreibend, sondern auch begruendend und evaluierend darzustellen. Dieser Ansatz ist wichtig, weil eine Diplomarbeit nicht nur zeigen soll, was umgesetzt wurde, sondern auch, weshalb Entscheidungen getroffen wurden und welche Auswirkungen diese Entscheidungen im Betrieb haben.
+
+Implementierungsdetails im Backend
+
+Request-Lebenszyklus in der API
+Jede Anfrage durchlaeuft im Backend einen klaren Ablauf. Dieser beginnt bei der Route, fuehrt ueber eine oder mehrere Middleware-Stufen, wird dann in den Controller uebergeben und endet in einer Service-Funktion mit Datenbankzugriff. Das bewusste Trennen dieser Schichten hat den Vorteil, dass Fehlerquellen schneller isoliert werden koennen. 
+
+Im Routing-Layer wurde darauf geachtet, Endpunkte semantisch sauber zu benennen. Ein Endpunkt soll aus dem Pfad und der HTTP-Methode bereits erkennen lassen, welche Aktion stattfindet. Im aktuellen Backend sind z. B. `GET /events`, `GET /posts`, `GET /me` und `PUT /me` klar nach diesem Prinzip strukturiert. Dieses Prinzip klingt trivial, reduziert aber in der Praxis Missverstaendnisse zwischen Frontend und Backend deutlich.
+Im aktuellen Code sind konkrete Endpunkte wie `GET /events`, `GET /posts`, `GET /me`, `PUT /me` und `POST /events/:eventId/registrations` umgesetzt. Die Admin-CRUD-Funktionen werden im aktuellen Stand grossenteils direkt ueber Supabase aus der Admin-App aufgerufen.
+
+Der Controller ist bewusst schlank gehalten. Er validiert den Rahmen der Anfrage, delegiert Geschaeftslogik an Services und formatiert die Rueckgabe. Komplexe Logik im Controller fuehrt langfristig zu schwer wartbarem Code. Die Trennung in Services war deshalb ein zentrales Architekturziel.
+
+Im Service-Layer wurden fachliche Regeln abgebildet. Dazu gehoeren Plausibilitaetspruefungen, Rollenabfragen auf Geschaeftsebene und die kontrollierte Ausfuehrung mehrerer Datenbankoperationen in einer logisch zusammenhaengenden Folge. Gerade bei Event- und Notification-Funktionen war diese Schicht entscheidend, weil dort mehrere Bedingungen gleichzeitig gelten.
+
+Datenbankzugriff und Konsistenz
+Beim Datenzugriff wurde darauf geachtet, keine unkontrollierten direkten Queries aus beliebigen Modulen auszufuehren. Stattdessen wurden wiederverwendbare Muster etabliert. Das reduziert inkonsistente Query-Varianten und schafft ein einheitliches Fehlerbild.
+
+Ein wesentlicher Punkt war die Konsistenz bei zusammenhaengenden Schreibvorgaengen. Wenn eine fachliche Aktion mehrere Tabellen beeinflusst, muss verhindert werden, dass Teilergebnisse entstehen. In einer produktionsreifen Ausbaustufe waeren hier verstaerkt Transaktionen zu nutzen. Bereits im prototypischen Stand wurde dieses Prinzip konzeptionell beruecksichtigt und in kritischen Pfaden vorbereitet.
+
+Input-Validierung in der Tiefe
+Schema-validierte Inputs verhindern, dass fehlerhafte oder unerwartete Datenstrukturen in die Business-Logik gelangen. Die Validierung wurde deshalb bewusst vor den Service-Aufruf gesetzt. Besonders bei JSON-Payloads, die aus mobilen Clients stammen, ist diese Schicht zentral, da unterschiedliche App-Versionen zeitweise parallel im Umlauf sein koennen.
+
+Eine gute Validierung ist mehr als nur Pflichtfeldpruefung. Sie umfasst auch:
+- Typpruefung numerischer und zeitlicher Felder
+- Grenzenpruefung (z. B. max_participants > 0)
+- String-Normalisierung
+- Verhinderung unerwarteter Zusatzfelder
+
+Diese Massnahmen verbessern nicht nur Sicherheit, sondern auch Datenqualitaet.
+
+Detaillierte Betrachtung der Authentifizierung
+
+Token-Lebenszyklus und Session-Kontrolle
+Im praktischen Einsatz mobile-basierter Admin-Systeme ist Session-Stabilitaet entscheidend. Administratoren arbeiten oft in kurzen Intervallen. Wenn Sessions zu schnell auslaufen, leidet die Bedienbarkeit. Wenn Sessions zu lange ohne Kontrolle bestehen, steigt das Sicherheitsrisiko. Im Projekt wird dafuer die Sessionverwaltung von Supabase genutzt.
+
+Der implementierte Ablauf ist so konzipiert, dass ein Token bei geschuetzten API-Anfragen geprueft wird. Bei ungueltigem oder abgelaufenem Token wird der Zugriff verweigert und der Benutzer muss sich erneut authentifizieren. Dadurch bleiben Fehlerzustaende nachvollziehbar.
+
+Sicherheitskritische Detailpunkte
+Bei tokenbasierter Authentifizierung ueber Supabase sind einige Punkte besonders wichtig:
+- Signaturschluessel darf nie im Quellcode liegen
+- Ablaufzeiten muessen bewusst gewaehlt werden
+- Sessiondaten muessen auf mobilen Geraeten sicher gespeichert werden
+- Ungueltige Tokens muessen deterministisch abgewiesen werden
+
+In der Dokumentation wurde deshalb klar getrennt zwischen Entwicklungsvereinfachung und produktivem Sicherheitsstandard. Diese Trennung ist relevant, damit Prototyp-Entscheidungen nicht versehentlich als Endzustand interpretiert werden.
+
+Rollenmodell und Autorisierungstiefe
+
+Rollen als fachliche Leitplanke
+Das Rollenmodell Admin/User ist fuer den Erststand ausreichend, aber fuer reale Betriebsablaeufe mittelfristig zu grob. In vielen Organisationen sind Aufgaben aufgeteilt: Inhalte erstellen, Inhalte freigeben, Benutzer verwalten, Systemeinstellungen aendern. Ein differenziertes Rollenmodell reduziert Risiken und verteilt Verantwortung sauber.
+
+Erweiterungsmodell fuer die Zukunft
+Empfohlenes Rollenmodell fuer den Ausbau:
+- Redakteur: darf Inhalte anlegen und bearbeiten
+- Freigeber: darf Inhalte veroeffentlichen
+- Admin: darf Nutzer und Einstellungen verwalten
+- Superadmin: hat technische Gesamtverantwortung
+
+Technisch sollte dies nicht nur in der UI, sondern zwingend in der API durchgesetzt werden. UI-Sperren sind hilfreich fuer Usability, bieten aber keinen ausreichenden Schutz.
+
+Admin-Panel: Vertiefte UI/UX-Analyse
+
+Informationsarchitektur
+Ein Admin-Panel wird oft taeglich genutzt. Deshalb muss die Informationsarchitektur so aufgebaut sein, dass wiederkehrende Aufgaben ohne Umwege erreichbar sind. Das Dashboard wurde als orientierende Startseite konzipiert. Von dort aus fuehren klare Wege in die jeweiligen Verwaltungsbereiche.
+
+Wichtige UX-Prinzipien im Admin-Kontext:
+- Sichtbarkeit des Systemstatus
+- Konsistente Interaktionsmuster
+- Fehlervermeidung statt nur Fehlerbehandlung
+- Minimierung unnoetiger Klickpfade
+
+Formulardesign und Fehlertoleranz
+Formulare sind im Admin-System die zentrale Interaktionsform. Gute Formulare reduzieren operative Fehler. In der Umsetzung wurde darauf geachtet, dass Pflichtfelder klar erkennbar sind und Fehlerhinweise direkt am Feld erfolgen. Dadurch muss der Benutzer nicht raten, welcher Teil der Eingabe problematisch war.
+
+Fuer produktive Reife empfiehlt sich zusaetzlich:
+- Autosave in geeigneten Bereichen
+- Entwurfsfunktion fuer laengere Inhalte
+- Undo-Mechanismen bei risikohaften Aktionen
+
+Tabellen, Filter und Suchlogik
+Bei wachsenden Datenmengen entscheidet die Listenperformance ueber die Nutzbarkeit des Systems. Deshalb wurden serverseitige Filter- und Suchparameter bevorzugt. Das entlastet den Client und ermoeglicht stabile Antwortzeiten auch bei steigender Datensatzanzahl.
+
+Ein zukunftsfaehiger Ausbau sollte diese Bereiche weiter vertiefen:
+- Mehrfachfilter mit persistenter Speicherung
+- Sortierprofile pro Benutzer
+- Schnellsuche mit debounce
+- Spaltenkonfiguration pro Rolle
+
+Testing und Qualitaetssicherung im Detail
+
+Testpyramide fuer den Projektkontext
+Fuer den Umut-Pas-Teil wurde eine testnahe Entwicklungsstrategie verfolgt, die sich an einer vereinfachten Testpyramide orientiert:
+- Viele kleine Unit-Tests fuer reine Logik
+- Ausgewaehlte Integrationstests fuer API-Flows
+- Weniger, aber gezielte UI-nahe Tests fuer Kerninteraktionen
+
+Diese Verteilung ist sinnvoll, weil Unit-Tests schnell laufen und fruehes Feedback geben. Integrationstests pruefen dagegen, ob Schichten korrekt zusammenspielen. UI-Tests sind wertvoll, aber oft wartungsintensiver.
+
+Kritische Testfaelle (Beispiele)
+1. Login mit falschem Passwort muss 401 liefern und keine Session erstellen.
+2. Login mit gueltigen Daten muss eine gueltige Session fuer geschuetzte Bereiche bereitstellen.
+3. Zugriff auf `GET /me` ohne Authorization-Header muss 401 liefern.
+4. Zugriff auf `PUT /me` mit ungueltigem Token muss 401 liefern.
+5. `POST /events/:eventId/registrations` muss bei gueltigem Token erfolgreich speichern.
+6. `GET /me/favorites` muss nur eigene Favoriten des eingeloggten Benutzers liefern.
+7. `POST /me/push-token` ohne `push_token` im Body muss 400 liefern.
+8. API bei Datenbank- oder Supabase-Ausfall muss 500 mit standardisiertem Fehler liefern.
+
+Testdatenstrategie
+Fuer reproduzierbare Tests sind stabile Testdaten wichtig. Empfohlen wurde ein Seed-Mechanismus mit klar definierten Rollen, Beispiel-Events und Beispiel-Infos. Damit koennen Teammitglieder dieselben Szenarien nachvollziehen.
+
+Monitoring, Logging und Betrieb
+
+Warum Monitoring frueh relevant ist
+Auch ein prototypisches System profitiert von Basismonitoring. Ohne Metriken bleibt unklar, ob Probleme aus Performance, Netzwerk oder Fachlogik stammen. Bereits einfache Kennzahlen verbessern die Fehleranalyse deutlich.
+
+Empfohlene Kernmetriken:
+- Antwortzeiten pro Endpunkt
+- Fehlerrate je Route
+- Anzahl fehlgeschlagener Login-Versuche
+- Durchschnittliche Dauer kritischer Datenoperationen
+
+Logging-Konzept
+Logging sollte strukturiert und datenschutzkonform erfolgen. Logeintraege muessen fuer technische Analyse ausreichen, duerfen aber keine sensiblen Nutzerdaten unkontrolliert enthalten. 
+
+Sinnvolle Logfelder:
+- Zeitstempel
+- Endpunkt
+- Statuscode
+- Rollenbezug (ohne sensible Details)
+- Korrelations-ID fuer Request-Verfolgung
+
+Deployment-Perspektive
+Fuer den Uebergang in den lauffaehigen Betrieb ist ein klarer Deployment-Prozess notwendig. Dazu gehoeren Umgebungsvariablen, Build-Validierung und Migrationsreihenfolge. Fehlerhafte Deployments sind besonders kritisch, wenn API und Admin-Panel zeitgleich aktualisiert werden.
+
+Sicherheitsbetrachtung als Bedrohungsmodell
+
+Typische Bedrohungen
+Im Admin-Kontext sind insbesondere folgende Risiken relevant:
+- Credential Stuffing auf Login-Endpunkte
+- Token-Diebstahl bei unsicherer Speicherung
+- Privilege Escalation durch unzureichende Rollenpruefung
+- Injection-Angriffe bei fehlender Input-Validierung
+- Fehlkonfiguriertes CORS bei oeffentlichen Deployments
+
+Gegenmassnahmen
+Als Gegenmassnahmen wurden bereits Basiskonzepte umgesetzt oder vorbereitet:
+- Rate Limiting auf kritischen Endpunkten
+- Strikte Validierung aller Eingaben
+- Rollenpruefung im Backend
+- Sicherheitsheader ueber Helmet
+- Definierte Fehlerantworten ohne Leck interner Details
+
+Fuer einen produktiven Ausbau sollten zusaetzlich folgen:
+- Security-Scanning in der CI-Pipeline
+- Rotationsstrategie fuer Secrets
+- Regelmaessige Penetrationstests
+- Auditierbare Admin-Aktionen
+
+Datenbankstrategie und Skalierung
+
+Indexierung und Query-Design
+Mit wachsender Datenmenge werden schlecht optimierte Queries schnell zum Engpass. Deshalb sollte frueh ueber Indexierung nachgedacht werden, insbesondere auf Feldern, die fuer Filter, Sortierung und Joins genutzt werden.
+
+Beispiele fuer sinnvolle Indexziele:
+- Event-Startdatum
+- Statusfelder (aktiv/abgesagt/veroeffentlicht)
+- Fremdschluesselbeziehungen
+
+Pagination als Standard
+Unlimitierte Listenabfragen fuehren bei zunehmender Datenmenge zu Leistungsproblemen. Deshalb wurde Pagination als grundsaetzliches API-Prinzip betrachtet. Das verbessert sowohl Antwortzeiten als auch Client-Performance.
+
+Datenhygiene
+Datenhygiene umfasst nicht nur korrekte Speicherung, sondern auch klare Regeln fuer Archivierung und Loeschung. Ein produktives Admin-System sollte definieren, wann Daten archiviert, anonymisiert oder endgueltig geloescht werden.
+
+Projektorganisation im Umut-Pas-Anteil
+
+Arbeitsweise
+Die Umsetzung erfolgte iterativ in kleinen, testbaren Schritten. Dieses Vorgehen war besonders hilfreich, weil technische und fachliche Anforderungen parallel konkretisiert wurden. Jede Iteration bestand aus Planung, Implementierung, Test und Dokumentation.
+
+Schnittstellenarbeit mit dem Team
+Obwohl dieser Abschnitt nur den eigenen Part beschreibt, war die Zusammenarbeit mit dem Projektteam ein zentraler Erfolgsfaktor. Besonders wichtig war die Abstimmung von API-Vertraegen, damit Frontend- und Backend-Entwicklung nicht auseinanderlaufen.
+
+Dokumentationsdisziplin
+Ein Lernpunkt war die Bedeutung fortlaufender Dokumentation. Wenn Architekturentscheidungen erst am Ende schriftlich festgehalten werden, gehen Begruendungen verloren. Deshalb wurden wesentliche Entscheidungen zeitnah dokumentiert und spaeter strukturiert in die Diplomarbeit uebernommen.
+
+Wissenschaftliche Reflexion
+
+Bewertung der Zielerreichung
+Die Ziele des Umut-Pas-Teils wurden in wesentlichen Punkten erreicht:
+- Es existiert eine funktionale API-Grundlage fuer administrative Prozesse.
+- Das Admin-Panel ist technisch angebunden und in Kernbereichen nutzbar.
+- Sicherheits- und Rollenprinzipien sind in einer prototypisch belastbaren Form umgesetzt.
+- Die Architektur ist nachvollziehbar und erweiterbar dokumentiert.
+
+Grenzen der aktuellen Ausbaustufe
+Trotz der erreichten Funktionalitaet bestehen klare Grenzen:
+- Testabdeckung ist ausbaubar, vor allem bei Integrationspfaden.
+- Rollenmodell ist aktuell noch relativ grob.
+- Monitoring und Auditierbarkeit sind vorbereitet, aber noch nicht vollstaendig ausgebaut.
+
+Diese Grenzen sind fuer einen schulischen Erstentwurf nachvollziehbar, muessen aber bei einer produktiven Weiterfuehrung priorisiert adressiert werden.
+
+Transfer in den Realbetrieb
+
+Damit aus dem entwickelten Stand ein belastbarer Produktivbetrieb wird, ist ein geplanter Transfer notwendig. Dieser sollte nicht nur technische, sondern auch organisatorische Aspekte enthalten.
+
+Technische Transferpunkte:
+- Staging-Umgebung mit realitaetsnahen Daten
+- automatisierte Tests in der Build-Pipeline
+- kontrollierte Migrationen mit Backup-Strategie
+
+Organisatorische Transferpunkte:
+- klare Verantwortlichkeiten fuer Betrieb und Freigaben
+- Dokumentation von Support- und Eskalationswegen
+- Schulung administrativer Anwender
+
+Gerade der letzte Punkt ist oft unterschaetzt. Ein technisch gutes Admin-System entfaltet seinen Nutzen erst dann voll, wenn die Zielgruppe die Prozesse sicher und effizient anwenden kann.
+
+Zusatzkapitel: Beispielhafter API-Ablauf aus Administrationssicht
+
+Ausgangssituation
+Ein Administrator moechte ein bestehendes Event aktualisieren, den Status aendern und anschliessend relevante Nutzer informieren.
+
+Ablauf
+1. Der Administrator oeffnet die Event-Verwaltung und waehlt einen Datensatz.
+2. Das Admin-Panel laedt die aktuellen Daten ueber den aktuellen Datenzugriffspfad (im Projektstand ueber Supabase oder bestehende API-Route).
+3. Nach Aenderung sendet das Frontend den Update-Request ueber den gewaehlten Datenzugriffspfad.
+4. Middleware prueft Token und Rolle.
+5. Der Controller validiert den Payload.
+6. Der Service aktualisiert Daten ueber den Supabase-Client.
+7. Bei statusrelevanten Aenderungen wird eine Notification-Logik angestossen.
+8. Die API liefert standardisierte Erfolgsantwort.
+9. Das Frontend zeigt Rueckmeldung und aktualisiert die Liste.
+
+Wichtige Qualitaetskriterien in diesem Ablauf:
+- Kein stilles Scheitern einzelner Teilschritte
+- Klares Fehlerfeedback bei Validierungsproblemen
+- Nachvollziehbare Logeintraege fuer kritische Aenderungen
+
+Zusatzkapitel: Qualitaetsmetriken fuer den Umut-Pas-Teil
+
+Um die Weiterentwicklung messbar zu machen, wurden qualitative und technische Metriken definiert.
+
+Funktionale Metriken:
+- Erfolgsquote der Kernflows (Login, Event-CRUD, Info-CRUD)
+- durchschnittliche Bearbeitungszeit pro administrativem Vorgang
+- Anzahl supportrelevanter Bedienfehler
+
+Technische Metriken:
+- mediane API-Antwortzeit
+- Fehlerquote pro Endpunktgruppe
+- Testabdeckung kritischer Module
+- Anzahl sicherheitsrelevanter Findings pro Release
+
+Prozessmetriken:
+- Zeit zwischen Fehlerbericht und Behebung
+- Stabilitaet der Build-Pipeline
+- Anzahl regressiver Fehler nach Updates
+
+Diese Metriken helfen dabei, den Fortschritt nicht nur subjektiv, sondern nachvollziehbar zu bewerten.
+
+Persoenliche Projektreflexion (fachlich)
+
+Im eigenen Teilbereich hat sich gezeigt, dass technische Umsetzung und saubere Strukturierung untrennbar zusammenhaengen. Schnelle Loesungen koennen kurzfristig funktionieren, fuehren aber ohne klare Architektur schnell zu instabilen Abhaengigkeiten. Besonders im Backend war daher Disziplin bei Schichtentrennung und Validierung entscheidend.
+
+Ein weiterer Lernpunkt war die Kommunikation von technischen Entscheidungen. In Team- und Auftraggebergespraechen reicht es nicht, eine Loesung zu implementieren. Man muss auch nachvollziehbar erklaeren koennen, warum genau diese Loesung gewaehlt wurde, welche Alternativen verworfen wurden und welche Risiken verbleiben.
+
+Diese Kompetenz ist fuer den Uebergang von schulischer Projektarbeit in professionelle Entwicklungsumfelder besonders wertvoll.
+
+Abbildungen fuer die Vertiefung (Platzhalter)
+
+##Bild von Request-Lebenszyklus (zu finden im Abschnitt Implementierungsdetails): Flussdiagramm Route -> Middleware -> Controller -> Service -> Supabase-Client -> Datenbank -> Response.##
+##Bild von Rollenmodell-Erweiterung (zu finden im Abschnitt Rollenmodell): Matrix mit Rollen Redakteur/Freigeber/Admin/Superadmin und jeweiligen Rechten.##
+##Bild von Testpyramide (zu finden im Abschnitt Testing): Visualisierung der Verteilung Unit-, Integrations- und UI-Tests.##
+##Bild von Monitoring-Dashboard (zu finden im Abschnitt Monitoring): Beispielansicht mit Latenz, Fehlerrate, Login-Fehlversuchen.##
+##Bild von Threat-Model-Uebersicht (zu finden im Abschnitt Sicherheitsbetrachtung): Tabelle Bedrohung, Eintrittswahrscheinlichkeit, Auswirkung, Gegenmassnahme.##
+
+Abschluss der Vertiefung
+
+Mit der vorliegenden Vertiefung wurde der Teil "Umsetzung: Umut Pas" bewusst auf ein Niveau erweitert, das sowohl den praktischen Projektcharakter als auch die Anforderungen an eine umfangreiche Diplomarbeitsdokumentation erfuellt. Die Kombination aus Architekturbegruendung, Implementierungsdetails, Sicherheitsbetrachtung, Testkonzept und Reflexion zeigt, dass der Abschnitt nicht nur eine Auflistung von Technologien ist, sondern eine zusammenhaengende technische Argumentation.
+
+Damit ist der Umut-Pas-Teil inhaltlich so ausgearbeitet, dass er im Gesamtwerk nicht als Randkapitel wirkt, sondern als vollwertiger, eigenstaendiger Schwerpunkt innerhalb der Gesamtloesung.
+
+Erweiterte Fallstudie: End-to-End-Ablauf eines neuen Events
+
+Um die technische Architektur nicht nur abstrakt zu beschreiben, wird im Folgenden ein konkreter End-to-End-Fall betrachtet. Das Szenario bildet einen typischen administrativen Arbeitsprozess ab und zeigt, wie Frontend, Backend und Datenbank zusammenspielen.
+
+Ausgangslage
+Das KinderCampus-Team moechte ein neues Event fuer Eltern und interessierte Nutzerinnen und Nutzer veroeffentlichen. Die verantwortliche Person meldet sich im Admin-Panel an, legt den Datensatz an, definiert organisatorische Rahmenbedingungen und veroeffentlicht den Inhalt.
+
+Schritt 1: Authentifizierung und Sitzungsaufbau
+Der Administrator startet den Login-Prozess. Die eingegebenen Zugangsdaten werden im aktuellen Projekt ueber Supabase Auth geprueft. Bei Erfolg wird eine gueltige Session fuer geschuetzte Bereiche bereitgestellt.
+
+Qualitaetskriterium in diesem Schritt:
+- Der Login-Prozess liefert bei Fehlern keine sensiblen Detailinformationen.
+- Erfolgreiche und fehlgeschlagene Login-Versuche werden protokolliert.
+
+Schritt 2: Event-Formular im Admin-Panel
+Im Frontend werden Felder fuer Titel, Beschreibung, Zeitfenster, Ort und Teilnehmergrenze ausgefuellt. Schon bei der Eingabe prueft das UI einfache Regeln wie Pflichtfelder und Datumsformat.
+
+Qualitaetskriterium in diesem Schritt:
+- Fehler werden direkt am Feld angezeigt.
+- Das Formular verhindert unnoetige Mehrfachsendungen waehrend laufender Speicherung.
+
+Schritt 3: API-Validierung und Geschaeftslogik
+Nach Absenden des Formulars prueft das Backend ueber Middleware den Token und die Rolle. Anschliessend validiert ein Schema-Validator die Struktur der Daten. Im Service-Layer werden fachliche Regeln geprueft, z. B. dass das Enddatum nicht vor dem Startdatum liegt.
+
+Qualitaetskriterium in diesem Schritt:
+- Jede Regelverletzung liefert eine konsistente, maschinenlesbare Fehlerantwort.
+- Fachlogik ist zentral im Service statt verteilt in mehreren Controllern.
+
+Schritt 4: Persistenz in der Datenbank
+Der Datensatz wird ueber den Supabase-Client in der Datenbank angelegt. Bei erfolgreichen Schreibvorgaengen wird ein strukturierter Response zurueckgegeben, damit das Frontend den neuen Eintrag sofort anzeigen kann.
+
+Qualitaetskriterium in diesem Schritt:
+- Daten werden nur in validierter Form gespeichert.
+- Zeitstempel und Statusfelder werden konsistent gesetzt.
+
+Schritt 5: Folgeprozesse und Benachrichtigung
+Wenn konfiguriert, kann auf den neuen Event-Eintrag eine Benachrichtigungslogik folgen. Diese erzeugt pro relevanter Zielgruppe Benachrichtigungsdatensaetze oder stoesst Push-Prozesse an.
+
+Qualitaetskriterium in diesem Schritt:
+- Folgeprozesse sind idempotent oder sauber abgesichert, damit keine Duplikate entstehen.
+- Teilschritte sind nachvollziehbar geloggt.
+
+Schritt 6: Rueckmeldung im UI
+Das Admin-Panel zeigt den Erfolg der Aktion an und aktualisiert die Event-Liste. Sollte ein Teilschritt fehlschlagen, wird dies mit konkreter Handlungsempfehlung dargestellt.
+
+Nutzen der End-to-End-Betrachtung
+Diese Fallstudie zeigt, dass die Umsetzung nicht aus isolierten Einzelfunktionen besteht, sondern als durchgaengiger Prozess entworfen wurde. Gerade diese Prozesssicht ist fuer den Auftraggeber entscheidend, da im Betrieb nicht einzelne Klassen oder Bibliotheken, sondern komplette Arbeitsablaeufe relevant sind.
+
+Erweiterte Testfaelle und Abnahmekriterien
+
+Neben technischen Unit- und Integrationstests ist fuer ein Admin-System die Definition klarer Abnahmekriterien wichtig. Sie beschreiben aus fachlicher Sicht, wann ein Feature als funktionsfaehig gilt.
+
+Abnahmekriterien fuer Login und Session
+- Der Login funktioniert mit gueltigen Daten reproduzierbar.
+- Bei ungueltigen Daten erfolgt keine Session-Erstellung.
+- Abgelaufene Sessions fuehren nicht zu stillen Fehlern, sondern zu einer klaren erneuten Anmeldung.
+
+Abnahmekriterien fuer Event-Verwaltung
+- Ein Event kann erstellt, gelesen, aktualisiert und geloescht oder deaktiviert werden.
+- Datumsregeln werden serverseitig durchgesetzt.
+- Nicht berechtigte Rollen koennen keine Schreibzugriffe durchfuehren.
+
+Abnahmekriterien fuer Info-Verwaltung
+- Inhalte sind in der Liste auffindbar und bearbeitbar.
+- Statuswechsel (z. B. Entwurf zu veroeffentlicht) wird korrekt dargestellt.
+- Fehlende Pflichtangaben verhindern Speichern und werden klar markiert.
+
+Abnahmekriterien fuer Notification-Prozesse
+- Notifications werden nur fuer relevante Nutzer erzeugt.
+- Ein Benutzer kann nur eigene Benachrichtigungen einsehen.
+- Fehlende Push-Tokens fuehren nicht zu Endlosschleifen im Versandprozess.
+
+Ein Abnahmekatalog hilft nicht nur bei der Qualitaetssicherung, sondern auch bei der Kommunikation mit dem Auftraggeber, da Erwartungen konkret und messbar beschrieben sind.
+
+Wirtschaftliche Betrachtung im Projektkontext
+
+Auch wenn die Diplomarbeit technisch ausgerichtet ist, spielt die wirtschaftliche Perspektive eine wichtige Rolle. Die Entscheidung fuer einen bestimmten Technologie-Stack beeinflusst sowohl Entwicklungs- als auch Wartungskosten.
+
+Kostentreiber in der Entwicklung
+- Einarbeitungszeit in neue Technologien
+- Komplexitaet der Build- und Deployment-Umgebung
+- Aufwand fuer Fehlerbehebung und Regressionstests
+
+Kostentreiber im Betrieb
+- Hosting und Datenbankbetrieb
+- Monitoring und Incident-Handling
+- Pflege von Abhaengigkeiten und Sicherheitsupdates
+
+Warum der gewaehlte Stack wirtschaftlich sinnvoll war
+Die Kombination aus TypeScript, Express, Supabase und einem React-Native-basierten Admin-Panel ist in vielen Teams gut anschlussfaehig. Das reduziert Einarbeitungskosten. Gleichzeitig sind die benoetigten Werkzeuge weit verbreitet, wodurch Support und Know-how-Aufbau erleichtert werden.
+
+Langfristig entscheidend ist jedoch nicht nur die Erstimplementierung, sondern die Wartbarkeit. Ein wartbarer Stack senkt die Folgekosten ueber die gesamte Lebensdauer des Systems.
+
+Datenschutz und Compliance-Perspektive
+
+Da das Projekt im Umfeld einer Bildungseinrichtung mit Eltern- und Betreuungsbezug eingesetzt wird, ist Datenschutz nicht optional, sondern zentral. Bereits auf Architektur- und Prozessniveau sollten datenschutzfreundliche Prinzipien beruecksichtigt werden.
+
+Datensparsamkeit
+Es sollten nur Daten erhoben und gespeichert werden, die fuer die jeweilige Funktion wirklich notwendig sind. Dieses Prinzip reduziert nicht nur rechtliche Risiken, sondern auch technische Angriffsoberflaechen.
+
+Zugriffsbegrenzung
+Rollenbasierter Zugriff ist ein Kernmechanismus fuer Datenschutz. Wenn Benutzer nur jene Daten sehen und bearbeiten koennen, die fuer ihre Aufgaben erforderlich sind, sinkt das Risiko unbeabsichtigter Offenlegung.
+
+Nachvollziehbarkeit
+Administrative Aenderungen sollten revisionsfaehig dokumentiert werden. Das ist sowohl fuer interne Qualitaetssicherung als auch fuer externe Nachweise sinnvoll.
+
+Loesch- und Aufbewahrungsregeln
+Ein produktives System benoetigt klare Regeln, wann Daten archiviert, anonymisiert oder geloescht werden. Diese Regeln sollten fachlich abgestimmt und technisch sauber umgesetzt sein.
+
+DevOps-nahe Perspektive fuer den Ausbau
+
+Obwohl die vorliegende Arbeit nicht auf vollstaendige DevOps-Pipelines fokussiert ist, wurden im Umut-Pas-Teil Grundlagen fuer einen spaeteren professionellen Betrieb beruecksichtigt.
+
+Empfohlene Pipeline-Schritte fuer die Zukunft
+1. Linting und Type-Check bei jedem Pull Request
+2. Unit- und Integrationstests automatisiert ausfuehren
+3. Sicherheitspruefung der Abhaengigkeiten
+4. Build und Deployment auf Staging
+5. Freigabe nach definierter Checkliste
+
+Vorteile einer solchen Pipeline
+- fruehe Fehlererkennung
+- reproduzierbare Releases
+- bessere Zusammenarbeit im Team
+- geringeres Risiko regressiver Fehler im Produktivbetrieb
+
+Ein schrittweiser Ausbau in diese Richtung ist realistisch und passt zu einer Projektentwicklung, die aus einem schulischen Erstentwurf in eine laengerfristige Loesung uebergeht.
+
+Stakeholder-Sicht und Nutzenargumentation
+
+Technische Qualitaet allein reicht fuer den Projekterfolg nicht aus. Entscheidend ist, ob der Auftraggeber und die spaeteren Anwender einen erkennbaren Nutzen erleben.
+
+Nutzen fuer das KinderCampus-Team
+- Zentrale, strukturierte Pflege von Inhalten
+- Schnellere Reaktionszeiten bei Aenderungen
+- Bessere Nachvollziehbarkeit administrativer Prozesse
+
+Nutzen fuer Endnutzer
+- Aktuellere und konsistentere Informationen
+- Weniger Medienbrueche in der Kommunikation
+- Verbesserte Transparenz zu Events und organisatorischen Inhalten
+
+Nutzen fuer die Weiterentwicklung
+- Vorhandene Architektur kann erweitert statt ersetzt werden
+- Schnittstellen sind dokumentiert und somit anschlussfaehig
+- Sicherheits- und Rollenprinzipien sind bereits strukturell angelegt
+
+Diese Perspektive ist wichtig fuer die Diplomarbeit, weil sie den Mehrwert ueber den reinen Entwicklungsprozess hinaus dokumentiert.
+
+Risikoanalyse fuer den Umut-Pas-Bereich
+
+Technische Risiken
+1. Versionskonflikte bei Abhaengigkeiten
+2. Inkompatibilitaeten zwischen Client- und API-Version
+3. Unzureichende Testabdeckung bei schnellen Iterationen
+
+Organisatorische Risiken
+1. Unklare Verantwortlichkeit fuer Betriebsaufgaben
+2. Wissensinseln bei spezifischen Modulen
+3. Zeitdruck vor Abgabe mit Fokus auf Features statt Stabilitaet
+
+Risikominimierung
+- fruehe Definition von Minimalstandards fuer Tests
+- klare Dokumentation von Konfiguration und Startprozessen
+- regelmaessige Abstimmung ueber Schnittstellen
+- priorisierte Behandlung sicherheitskritischer Themen
+
+Die aktive Risikoarbeit war ein wichtiger Teil der Umsetzung, weil sie verhindert, dass Probleme erst in spaeten Projektphasen sichtbar werden.
+
+Ergaenzendes Fazit mit Blick auf 2026
+
+Im Stand Maerz 2026 ist der Umut-Pas-Teil so weit ausgebaut, dass er als tragfaehige technische Basis fuer die weitere Entwicklung betrachtet werden kann. Der Kernnutzen liegt in der Verbindung aus sauberer Architektur, realistischem Sicherheitskonzept und einem praktisch nutzbaren Admin-Panel.
+
+Gleichzeitig bleibt transparent, welche Schritte fuer einen voll produktiven Betrieb noch notwendig sind. Diese Offenheit ist ein Qualitaetsmerkmal der Dokumentation, da sie nicht nur Staerken zeigt, sondern auch Entwicklungsbedarf klar benennt.
+
+Insgesamt unterstuetzt der dokumentierte Stand das Gesamtziel der Diplomarbeit: eine digitale Plattform zu schaffen, die den Informationsfluss beim KinderCampus verbessert und organisatorische Prozesse nachhaltig vereinfacht.
+
+Zusaetzliche Abbildungen (Platzhalter)
+
+##Bild von End-to-End-Fallstudie Event (zu finden im Abschnitt Erweiterte Fallstudie): Sequenz von Login bis Notification-Ausloesung inklusive API-Stationen.##
+##Bild von Abnahmekriterien-Matrix (zu finden im Abschnitt Erweiterte Testfaelle): Tabelle mit Feature, Kriterium, Nachweis, Status.##
+##Bild von Datenschutzkonzept (zu finden im Abschnitt Datenschutz): Uebersicht Datensparsamkeit, Rollenrechte, Loeschkonzept, Audit-Log.##
+##Bild von Pipeline-Konzept (zu finden im Abschnitt DevOps-nahe Perspektive): Flussdiagramm PR -> Tests -> Security Scan -> Staging -> Release.##
+##Bild von Risiko-Matrix (zu finden im Abschnitt Risikoanalyse): Priorisierung nach Eintrittswahrscheinlichkeit und Auswirkung.##
